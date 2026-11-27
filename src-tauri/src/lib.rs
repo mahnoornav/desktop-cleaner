@@ -127,7 +127,29 @@ fn load_queue(app: tauri::AppHandle) -> Result<Option<String>, String> {
     let path = queue_file(&app)?;
     read_if_exists(&path).map_err(|e| e.to_string())
 }
+#[derive(Debug, PartialEq, Serialize)]
+struct FileInfo {
+    // Milliseconds since 1970, or null if the system can't say
+    modified: Option<u64>,
+    // Bytes. Null for folders.
+    size: Option<u64>,
+}
 
+fn info_for(path: &str) -> Result<FileInfo, String> {
+    let meta = fs::metadata(path).map_err(|e| e.to_string())?;
+    let modified = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64);
+    let size = if meta.is_file() { Some(meta.len()) } else { None };
+    Ok(FileInfo { modified, size })
+}
+
+#[tauri::command]
+fn file_info(path: String) -> Result<FileInfo, String> {
+    info_for(&path)
+}
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()

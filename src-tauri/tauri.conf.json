@@ -28,14 +28,17 @@
         "label": "app",
         "title": "Desktop Black Hole",
         "url": "index.html",
-        "width": 880,
-        "height": 560,
+        "width": 1040,
+        "height": 700,
+        "minWidth": 900,
+        "minHeight": 620,
         "center": true,
         "visible": false
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": { "enable": true, "scope": ["$HOME/**"] }
     }
   },
   "bundle": {
