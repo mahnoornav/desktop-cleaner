@@ -1,0 +1,439 @@
+/* =====================================================================
+   Dashboard + confirmation screens: soft blush, cream and cocoa brown,
+   to match the new Kirby art. Every class starts with rv- or dv-.
+   This ONE file replaces src/Review.css and all the earlier add-on blocks.
+   ===================================================================== */
+
+.app.review {
+  --rv-ink: #5a3b34;      /* cocoa brown, for text */
+  --rv-mute: #8f6c62;     /* softer brown, for small text */
+  --rv-line: #f3d6d4;     /* pale pink outlines */
+  --rv-accent: #e0587d;   /* Kirby's strawberry pink, for buttons */
+  --rv-accent-dark: #c9456c;
+  --rv-soft: #ffe6ec;     /* pill backgrounds */
+  --rv-soft-hover: #ffd8e2;
+  --rv-wash: #fff2f5;     /* hover and selected rows */
+  --rv-cream: #fff7ec;    /* picture frames */
+  --rv-cream-line: #f6e3cf;
+  --rv-panel: rgba(255, 255, 255, 0.8);
+  background:
+    radial-gradient(900px 380px at 12% -10%, #ffffff 0%, transparent 60%),
+    linear-gradient(160deg, #fff6f8 0%, #ffe9ee 100%);
+  color: var(--rv-ink);
+  gap: 12px;
+}
+
+.app.review h1 {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--rv-ink);
+}
+
+.app.review .sub { color: var(--rv-mute); }
+
+/* ---------- Header ---------- */
+.rv-head {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 20px;
+}
+
+/* Kirby's picture is a rounded tile, with his speech bubble beside it */
+.rv-kirby { display: flex; align-items: center; gap: 12px; }
+
+.rv-kirby img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: 26px;
+  box-shadow: 0 6px 16px rgba(224, 88, 125, 0.18);
+  transform-origin: 50% 100%;
+}
+
+.rv-kirby:hover img { animation: rv-wiggle 0.5s ease-in-out; }
+
+@keyframes rv-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-4deg) translateY(-3px); }
+  75% { transform: rotate(4deg) translateY(-3px); }
+}
+
+.rv-bubble {
+  position: relative;
+  min-width: 124px;
+  margin: 0;
+  padding: 7px 16px;
+  background: #fff;
+  border: 2px solid #f3c6cf;
+  border-radius: 20px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+/* the little tail pointing back at Kirby */
+.rv-bubble::after {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  margin-top: -6px;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  border-left: 2px solid #f3c6cf;
+  border-bottom: 2px solid #f3c6cf;
+  transform: rotate(45deg);
+}
+
+.rv-title p { margin: 4px 0 0; font-size: 18px; color: var(--rv-mute); }
+
+.rv-warn { flex: none; margin: 0; padding: 8px 16px; background: #ffe3ea; border-radius: 16px; color: #a32048; }
+
+/* The little stars behind everything. They never block clicks. */
+.app.review .starfield { pointer-events: none; z-index: 0; }
+.app.review > *:not(.starfield) { position: relative; z-index: 1; }
+
+/* ---------- Folder tiles ---------- */
+.dv-tiles {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dv-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  background: var(--rv-panel);
+  border: 1.5px solid var(--rv-line);
+  border-radius: 20px;
+  color: var(--rv-ink);
+  font-family: var(--font);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.15s, border-color 0.15s;
+}
+
+.dv-tile svg { flex: none; width: 28px; height: 24px; }
+.dv-tile:hover { transform: translateY(-2px); }
+.dv-tile:focus-visible { outline: 3px solid #f4a3ba; outline-offset: 2px; }
+
+.dv-tile[aria-pressed="true"] {
+  background: #ffdbe5;
+  border-color: #f4a3ba;
+  box-shadow: 0 4px 14px rgba(224, 88, 125, 0.22);
+}
+
+.dv-tt { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.dv-tt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.dv-tt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--rv-mute); }
+
+/* ---------- Panels ---------- */
+.dv-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.dv-body.solo { grid-template-columns: minmax(0, 1fr); }
+
+.rv-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+
+.rv-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 20px 12px;
+  background: var(--rv-panel);
+  border: 1.5px solid var(--rv-line);
+  border-radius: 30px;
+  box-shadow: 0 8px 24px rgba(224, 88, 125, 0.08);
+}
+
+.rv-ph { flex: none; display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.rv-ph h2 { flex: 1; min-width: 0; margin: 0; font-size: 21px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.rv-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 6px 2px 2px; }
+.rv-scroll::-webkit-scrollbar { width: 8px; }
+.rv-scroll::-webkit-scrollbar-thumb { background: #f1cfd2; border-radius: 4px; }
+
+/* Pill buttons (Sort, Skip, Clear, ...) */
+.rv-dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--rv-soft);
+  border: 1.5px solid var(--rv-line);
+  border-radius: 999px;
+  color: var(--rv-ink);
+  font: 600 14px var(--font);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rv-dd:hover { background: var(--rv-soft-hover); }
+.rv-dd:focus-visible { outline: 3px solid #f4a3ba; outline-offset: 2px; }
+.rv-caret { color: var(--rv-mute); }
+
+.dv-x {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  background: var(--rv-soft);
+  border: 1.5px solid var(--rv-line);
+  border-radius: 50%;
+  color: var(--rv-mute);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.dv-x:hover { background: var(--rv-soft-hover); }
+.dv-x:focus-visible { outline: 3px solid #f4a3ba; outline-offset: 2px; }
+
+/* ---------- File list ---------- */
+.dv-selall {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rv-mute);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dv-check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--rv-accent);
+  cursor: pointer;
+}
+
+.dv-list { list-style: none; margin: 0; padding: 0; }
+
+.dv-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 1px 8px 1px 10px;
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+}
+
+.dv-row:hover { background: #fff8fa; }
+.dv-row.on { background: var(--rv-wash); border-color: #f6cdd6; }
+
+.dv-rowmain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dv-rowmain:focus-visible { outline: 3px solid #f4a3ba; outline-offset: 2px; border-radius: 12px; }
+
+.dv-rname {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dv-rmeta { flex: none; font-size: 13px; color: var(--rv-mute); white-space: nowrap; }
+
+/* File-type icons: small in the list, large when there's no picture */
+.rv-glyph { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; }
+.rv-glyph.sm { flex: none; width: 36px; height: 36px; border-radius: 11px; }
+.rv-glyph.lg { width: 112px; height: 112px; border-radius: 30px; }
+
+/* ---------- Preview pane ---------- */
+.dv-prev-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px 4px;
+  text-align: center;
+}
+
+/* The picture sits inside this frame and is always fully visible */
+.dv-frame {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: clamp(130px, 27vh, 220px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--rv-cream);
+  border: 1.5px solid var(--rv-cream-line);
+  border-radius: 24px;
+}
+
+.dv-frame img {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  object-fit: contain;
+  border-radius: 14px;
+}
+
+.dv-frame.loading .rv-glyph { opacity: 0.55; }
+
+.dv-prev-name { max-width: 100%; margin: 6px 0 0; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.dv-prev-meta { margin: 0; font-size: 14px; color: var(--rv-mute); }
+.dv-prev-dest { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; font-size: 14px; font-weight: 600; }
+
+/* ---------- Footer ---------- */
+.rv-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dv-footnote { font-size: 14px; color: var(--rv-mute); }
+
+.rv-selbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 8px 6px 18px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid var(--rv-line);
+  border-radius: 999px;
+}
+
+.rv-selbar b { margin-right: 4px; font-size: 15px; }
+
+.rv-back,
+.rv-go {
+  font-family: var(--font);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.rv-back {
+  padding: 0 26px;
+  min-height: 48px;
+  background: #fff;
+  border: 1.5px solid var(--rv-line);
+  color: var(--rv-accent-dark);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.rv-go {
+  padding: 0 32px;
+  min-height: 50px;
+  background: var(--rv-accent);
+  border: 0;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgba(224, 88, 125, 0.35);
+}
+
+.rv-back:hover:not(:disabled),
+.rv-go:hover:not(:disabled) { transform: scale(1.04); }
+.rv-back:focus-visible, .rv-go:focus-visible { outline: 3px solid #f4a3ba; outline-offset: 3px; }
+.rv-go:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+.rv-back:disabled { opacity: 0.5; cursor: default; }
+
+/* ---------- Confirmation screen ---------- */
+.rv-sum {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid #f6e3e1;
+  border-radius: 22px;
+}
+
+.rv-sum > svg { flex: none; margin-top: 2px; }
+.rv-sum-body { flex: 1; min-width: 0; }
+.rv-sum-body h3 { margin: 0 0 6px; font-size: 17px; font-weight: 700; }
+.rv-sum-body h3 span { font-weight: 600; font-size: 14px; color: var(--rv-mute); }
+.rv-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+
+.rv-tag {
+  max-width: 220px;
+  padding: 3px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--rv-soft);
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rv-tag.quiet { background: transparent; border: 1px dashed var(--rv-line); color: var(--rv-mute); }
+.rv-tag.bad { background: #ffd9e2; color: #a32048; }
+
+/* ---------- "All done" report ---------- */
+.app.review .group { color: var(--rv-ink); }
+.app.review .queue { list-style: none; margin: 0; padding: 0; }
+.app.review .row { background: rgba(255, 255, 255, 0.85); border: 1.5px solid #f6e3e1; border-radius: 18px; }
+.app.review .status { color: var(--rv-mute); }
+
+/* ---------- Dropdown menus (they sit outside .review, so no scoping) ---------- */
+.rv-backdrop { position: fixed; inset: 0; z-index: 19; }
+
+.rv-menu {
+  position: fixed;
+  z-index: 20;
+  max-height: 320px;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1.5px solid #f3d6d4;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(140, 70, 70, 0.2);
+  font: 600 14px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  color: #5a3b34;
+}
+
+.rv-opt { padding: 9px 14px; border-radius: 12px; cursor: pointer; }
+.rv-opt:hover { background: #fff2f5; }
+.rv-opt.on { background: #ffe6ec; color: #c9456c; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-kirby:hover img { animation: none; }
+  .dv-tile, .rv-back, .rv-go { transition: none; }
+  .dv-tile:hover { transform: none; }
+}

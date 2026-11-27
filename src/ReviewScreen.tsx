@@ -2,8 +2,20 @@ import { useEffect, useState } from "react";
 import { desktopDir } from "@tauri-apps/api/path";
 import { invoke } from "@tauri-apps/api/core";
 import { planMoves } from "./plan";
-import type { FileItem, MoveOutcome, ReportEntry } from "./types";
+import {
+  CATEGORIES,
+  type Category,
+  type FileItem,
+  type MoveOutcome,
+  type PlannedMove,
+  type ReportEntry,
+} from "./types";
+import { FOLDER_COLOR, FolderIcon } from "./ui";
+import idleImg from "./assets/idle-clean.png";
+import eatingImg from "./assets/eating-clean.png";
+import happyImg from "./assets/happy.png";
 import "./App.css";
+import "./Review.css";
 
 interface Props {
   items: FileItem[];
@@ -11,6 +23,7 @@ interface Props {
   onDone: (report: ReportEntry[]) => void;
 }
 
+// ---------- The "All done" report ----------
 function describe(outcome: MoveOutcome): string {
   switch (outcome.status) {
     case "moved":
@@ -24,13 +37,7 @@ function describe(outcome: MoveOutcome): string {
   }
 }
 
-function Group({
-  title,
-  entries,
-}: {
-  title: string;
-  entries: ReportEntry[];
-}) {
+function Group({ title, entries }: { title: string; entries: ReportEntry[] }) {
   if (entries.length === 0) return null;
   return (
     <section>
@@ -51,6 +58,9 @@ function Group({
   );
 }
 
+// How many file names to show per folder before "+ n more"
+const NAMES_SHOWN = 8;
+
 function ReviewScreen({ items, onBack, onDone }: Props) {
   const [baseDir, setBaseDir] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
@@ -62,7 +72,7 @@ function ReviewScreen({ items, onBack, onDone }: Props) {
 
   if (baseDir === null) {
     return (
-      <main className="app">
+      <main className="app review">
         <p className="sub">Loading...</p>
       </main>
     );
@@ -71,27 +81,39 @@ function ReviewScreen({ items, onBack, onDone }: Props) {
   if (report) {
     const moved = report.filter((e) => e.outcome.status === "moved");
     const skipped = report.filter(
-      (e) =>
-        e.outcome.status === "already-there" || e.outcome.status === "exists",
+      (e) => e.outcome.status === "already-there" || e.outcome.status === "exists",
     );
     const failed = report.filter((e) => e.outcome.status === "failed");
     return (
-      <main className="app">
-        <h1>All done</h1>
-        <p className="sub">
-          {moved.length} moved, {skipped.length} skipped, {failed.length}{" "}
-          failed. Items that were skipped or failed stay in your queue.
-        </p>
-        <div className="scroll">
-          <Group title="Moved" entries={moved} />
-          <Group title="Skipped" entries={skipped} />
-          <Group title="Failed" entries={failed} />
+      <main className="app review">
+        <header className="rv-head">
+          <div className="rv-kirby">
+            <p className="rv-bubble">Yum!</p>
+            <img src={happyImg} alt="" draggable={false} />
+          </div>
+          <div className="rv-title">
+            <h1>All done!</h1>
+            <p>
+              {moved.length} moved, {skipped.length} skipped, {failed.length} failed. Skipped or failed items stay
+              in your list.
+            </p>
+          </div>
+        </header>
+        <div className="rv-body one">
+          <section className="rv-panel">
+            <div className="rv-scroll">
+              <Group title="Moved" entries={moved} />
+              <Group title="Skipped" entries={skipped} />
+              <Group title="Failed" entries={failed} />
+            </div>
+          </section>
         </div>
-        <div className="actions">
-          <button className="primary" onClick={() => onDone(report)}>
+        <footer className="rv-foot">
+          <span />
+          <button className="rv-go" onClick={() => onDone(report)}>
             Done
           </button>
-        </div>
+        </footer>
       </main>
     );
   }
@@ -99,7 +121,13 @@ function ReviewScreen({ items, onBack, onDone }: Props) {
   const plan = planMoves(items, baseDir);
   const clashes = plan.filter((m) => m.status === "name-clash").length;
   const toMove = plan.filter((m) => m.status === "ok").length;
+  const alreadyThere = plan.filter((m) => m.status === "already-there").length;
   const canConfirm = clashes === 0 && toMove > 0 && !running;
+
+  const byCat = Object.fromEntries(
+    CATEGORIES.map((c) => [c, plan.filter((m) => m.item.category === c)]),
+  ) as Record<Category, PlannedMove[]>;
+  const folders = CATEGORIES.filter((c) => byCat[c].length > 0);
 
   async function confirm() {
     setRunning(true);
@@ -126,50 +154,78 @@ function ReviewScreen({ items, onBack, onDone }: Props) {
     setRunning(false);
   }
 
-  return (
-    <main className="app">
-      <h1>Review changes</h1>
-      <p className="sub">
-        Nothing has moved yet. Check the plan, then confirm.
-      </p>
+  const bubble = running ? "Munch munch!" : clashes > 0 ? "Heads up!" : toMove === 0 ? "Already tidy!" : "Ready?";
 
-      <div className="scroll">
-      <ul className="queue">
-        {plan.map((move) => (
-          <li key={move.item.path} className="row">
-            <span className="name" title={move.item.path}>
-              {move.item.name}
-            </span>
-            <span className="dest">Desktop / {move.item.category}</span>
-            {move.status === "already-there" && (
-              <span className="status">Already in place, skipped</span>
-            )}
-            {move.status === "name-clash" && (
-              <span className="status warn">Name clash</span>
-            )}
-          </li>
-        ))}
-      </ul>
-      </div>
+  return (
+    <main className="app review">
+      <header className="rv-head">
+        <div className="rv-kirby">
+          <p className="rv-bubble">{bubble}</p>
+          <img src={running ? eatingImg : idleImg} alt="" draggable={false} />
+        </div>
+        <div className="rv-title">
+          <h1>Ready to organize?</h1>
+          <p>
+            {toMove} file{toMove === 1 ? "" : "s"} will move into {folders.length} folder
+            {folders.length === 1 ? "" : "s"}
+            {alreadyThere > 0 ? `, and ${alreadyThere} ${alreadyThere === 1 ? "is" : "are"} already in place` : ""}.
+            Nothing gets overwritten.
+          </p>
+        </div>
+      </header>
 
       {clashes > 0 && (
-        <p className="warn-text">
-          {clashes} file{clashes === 1 ? "" : "s"} would end up with the same
-          name in the same folder. Go back and skip or change one so nothing
-          gets overwritten.
+        <p className="warn-text rv-warn">
+          {clashes} file{clashes === 1 ? "" : "s"} would end up with the same name in the same folder. Go back and
+          skip or change one so nothing gets overwritten.
         </p>
       )}
 
-      <div className="actions">
-        <button className="secondary" onClick={onBack} disabled={running}>
-          Back
-        </button>
-        <button className="primary" disabled={!canConfirm} onClick={confirm}>
-          {running
-            ? "Moving..."
-            : `Confirm ${toMove} move${toMove === 1 ? "" : "s"}`}
-        </button>
+      <div className="rv-body one">
+        <section className="rv-panel" aria-label="What will move">
+          <div className="rv-scroll">
+            {folders.map((c) => {
+              const list = byCat[c];
+              const color = FOLDER_COLOR[c];
+              return (
+                <section key={c} className="rv-sum">
+                  <FolderIcon bg={color.bg} fg={color.fg} />
+                  <div className="rv-sum-body">
+                    <h3>
+                      {c} <span>· {list.length} file{list.length === 1 ? "" : "s"}</span>
+                    </h3>
+                    <p className="rv-tags">
+                      {list.slice(0, NAMES_SHOWN).map((m) => (
+                        <span
+                          key={m.item.path}
+                          className={
+                            m.status === "name-clash" ? "rv-tag bad" : m.status === "already-there" ? "rv-tag quiet" : "rv-tag"
+                          }
+                          title={m.item.path}
+                        >
+                          {m.item.name}
+                        </span>
+                      ))}
+                      {list.length > NAMES_SHOWN && (
+                        <span className="rv-tag quiet">+ {list.length - NAMES_SHOWN} more</span>
+                      )}
+                    </p>
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </section>
       </div>
+
+      <footer className="rv-foot">
+        <button className="rv-back" onClick={onBack} disabled={running}>
+          ← Go back
+        </button>
+        <button className="rv-go" disabled={!canConfirm} onClick={confirm}>
+          {running ? "Moving..." : `Yes, organize ${toMove} file${toMove === 1 ? "" : "s"} →`}
+        </button>
+      </footer>
     </main>
   );
 }

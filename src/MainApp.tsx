@@ -1,160 +1,61 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { emit, listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { makeFileItem } from "./categorize";
 import { parseQueue, serializeQueue } from "./queueStorage";
-import {
-  CATEGORIES,
-  type Category,
-  type FileItem,
-  type PathKind,
-  type ReportEntry,
-} from "./types";
+import type { Category, FileItem, PathKind, ReportEntry } from "./types";
+import Dashboard from "./Dashboard";
 import ReviewScreen from "./ReviewScreen";
-import idleImg from "./assets/idle-clean.png";
-import heroImg from "./assets/eating-clean.png";
 import "./App.css";
 
-const CATEGORY_STYLE: Record<Category, { color: string; bg: string }> = {
-  "School Documents": { color: "#ff7fb0", bg: "#ffe0ec" },
-  "Screenshots & Images": { color: "#6fb4ee", bg: "#dff1ff" },
-  "Code & Project Files": { color: "#5fcf98", bg: "#def7e8" },
-  "Archives & Downloads": { color: "#f2b83d", bg: "#fff3cf" },
-  "Needs Review": { color: "#a98cf2", bg: "#eee4ff" },
-};
-
-// Little stars scattered behind the whole window (x and y are percentages)
-const STARS = [
-  { x: 4, y: 6, size: 20, color: "#6bd8e0", delay: 0 },
-  { x: 14, y: 30, size: 13, color: "#ffd76a", delay: 0.6 },
-  { x: 24, y: 8, size: 15, color: "#dd40d4", delay: 1.2 },
-  { x: 36, y: 22, size: 11, color: "#b8d964", delay: 0.3 },
-  { x: 47, y: 4, size: 18, color: "#f76e6e", delay: 1.7 },
-  { x: 58, y: 26, size: 12, color: "#7b9cf5", delay: 0.9 },
-  { x: 68, y: 6, size: 14, color: "#ffd76a", delay: 2.1 },
-  { x: 78, y: 28, size: 20, color: "#6bd8e0", delay: 0.4 },
-  { x: 90, y: 8, size: 16, color: "#f5b06b", delay: 1.4 },
-  { x: 96, y: 34, size: 11, color: "#dd40d4", delay: 1.9 },
-  { x: 2, y: 55, size: 14, color: "#7b9cf5", delay: 1.1 },
-  { x: 97, y: 60, size: 18, color: "#b8d964", delay: 0.2 },
-  { x: 3, y: 82, size: 19, color: "#f76e6e", delay: 1.6 },
-  { x: 94, y: 86, size: 13, color: "#ffd76a", delay: 0.8 },
-  { x: 30, y: 94, size: 12, color: "#6bd8e0", delay: 2.3 },
-  { x: 62, y: 92, size: 16, color: "#dd40d4", delay: 1.3 },
-];
-
-// A custom dropdown, because the built-in one can't be styled to look cute.
-function CategoryPicker({
-  value,
-  onChange,
+// The side rail: two icons, and a small label appears on hover or keyboard focus.
+// It sits outside the screens, so it shows on the review screen too.
+function SideRail({
+  view,
+  onCollected,
+  onReview,
 }: {
-  value: Category;
-  onChange: (c: Category) => void;
+  view: "queue" | "review";
+  onCollected: () => void;
+  onReview: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState({ top: 0, left: 0, width: 240 });
-  const btnRef = useRef<HTMLButtonElement>(null);
-
-  function toggle() {
-    if (open) {
-      setOpen(false);
-      return;
-    }
-    const r = btnRef.current?.getBoundingClientRect();
-    if (!r) return;
-    const width = Math.max(r.width, 240);
-    const menuHeight = CATEGORIES.length * 42 + 20;
-    const flipUp =
-      r.bottom + menuHeight > window.innerHeight && r.top > menuHeight;
-    setPos({
-      width,
-      left: Math.max(12, Math.min(r.left, window.innerWidth - width - 12)),
-      top: flipUp ? r.top - menuHeight - 6 : r.bottom + 6,
-    });
-    setOpen(true);
-  }
-
-  useEffect(() => {
-    if (!open) return;
-    const close = () => setOpen(false);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("resize", close);
-    document.addEventListener("scroll", close, true);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", close);
-      document.removeEventListener("scroll", close, true);
-    };
-  }, [open]);
-
-  const current = CATEGORY_STYLE[value];
   return (
-    <>
+    <nav className="rail" aria-label="Sections">
       <button
-        ref={btnRef}
-        className="picker-btn"
-        style={{ background: current.bg }}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={toggle}
+        className={view === "queue" ? "rail-btn on" : "rail-btn"}
+        aria-current={view === "queue" ? "page" : undefined}
+        onClick={onCollected}
       >
-        <span className="swatch" style={{ color: current.color }}>
-          ★
-        </span>
-        <span className="picker-label">{value}</span>
-        <span className="picker-caret">⌄</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10" />
+        </svg>
+        <span>Collected</span>
       </button>
-      {open &&
-        createPortal(
-        <>
-          <div className="picker-backdrop" onClick={() => setOpen(false)} />
-          <ul
-            className="picker-menu"
-            role="listbox"
-            style={{ top: pos.top, left: pos.left, width: pos.width }}
-          >
-            {CATEGORIES.map((c) => (
-              <li
-                key={c}
-                role="option"
-                aria-selected={c === value}
-                className={c === value ? "picker-opt on" : "picker-opt"}
-                style={{ ["--opt" as string]: CATEGORY_STYLE[c].bg }}
-                onClick={() => {
-                  onChange(c);
-                  setOpen(false);
-                }}
-              >
-                <span className="swatch" style={{ color: CATEGORY_STYLE[c].color }}>
-                  ★
-                </span>
-                <span className="picker-label">{c}</span>
-                {c === value && <span className="picker-star">★</span>}
-              </li>
-            ))}
-          </ul>
-        </>,
-        document.body,
-      )}
-    </>
+      <button
+        className={view === "review" ? "rail-btn on" : "rail-btn"}
+        aria-current={view === "review" ? "page" : undefined}
+        onClick={onReview}
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span>Review</span>
+      </button>
+    </nav>
   );
 }
 
 function MainApp() {
   const [queue, setQueue] = useState<FileItem[]>([]);
-  // Paths the person has ticked. Only these go to the review screen.
+  // Paths the person has ticked. If any are ticked, only those get organized.
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [view, setView] = useState<"queue" | "review">("queue");
+  // The files the confirmation screen is about (fixed when review starts)
+  const [reviewItems, setReviewItems] = useState<FileItem[]>([]);
   const [notice, setNotice] = useState("");
   const [loaded, setLoaded] = useState(false);
-  // Bumps whenever the selection changes, which spins the star on the bar
-  const [barKey, setBarKey] = useState(0);
-  const prevPicked = useRef(0);
 
   // Hide instead of closing, so the widget can reopen this window
   useEffect(() => {
@@ -262,21 +163,7 @@ function MainApp() {
     emit("queue-count", queue.length);
   }, [queue]);
 
-  function changeCategory(path: string, category: Category) {
-    setQueue((prev) =>
-      prev.map((item) => (item.path === path ? { ...item, category } : item)),
-    );
-  }
-
-  function skipItem(path: string) {
-    setQueue((prev) => prev.filter((item) => item.path !== path));
-    setSelected((prev) => {
-      const next = new Set(prev);
-      next.delete(path);
-      return next;
-    });
-  }
-
+  // ---------- Things the dashboard can do ----------
   function toggle(path: string) {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -286,16 +173,38 @@ function MainApp() {
     });
   }
 
-  const selectedItems = queue.filter((item) => selected.has(item.path));
-  const allSelected = queue.length > 0 && selectedItems.length === queue.length;
+  function selectMany(paths: string[], on: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      paths.forEach((p) => (on ? next.add(p) : next.delete(p)));
+      return next;
+    });
+  }
 
-  useEffect(() => {
-    if (selectedItems.length !== prevPicked.current) setBarKey((k) => k + 1);
-    prevPicked.current = selectedItems.length;
-  }, [selectedItems.length]);
+  function changeCategory(paths: string[], category: Category) {
+    const hit = new Set(paths);
+    setQueue((prev) =>
+      prev.map((item) => (hit.has(item.path) ? { ...item, category } : item)),
+    );
+  }
 
-  function toggleAll() {
-    setSelected(allSelected ? new Set() : new Set(queue.map((i) => i.path)));
+  function skipItems(paths: string[]) {
+    const hit = new Set(paths);
+    setQueue((prev) => prev.filter((item) => !hit.has(item.path)));
+    setSelected((prev) => new Set([...prev].filter((p) => !hit.has(p))));
+  }
+
+  // Review organizes what is ticked, or everything if nothing is ticked
+  function startReview() {
+    const ticked = queue.filter((item) => selected.has(item.path));
+    const items = ticked.length > 0 ? ticked : queue;
+    if (items.length === 0) {
+      setNotice("Nothing to review yet. Drop files on the widget first.");
+      setView("queue");
+      return;
+    }
+    setReviewItems(items);
+    setView("review");
   }
 
   function finishRun(report: ReportEntry[]) {
@@ -303,8 +212,7 @@ function MainApp() {
       report
         .filter(
           (e) =>
-            e.outcome.status === "moved" ||
-            e.outcome.status === "already-there",
+            e.outcome.status === "moved" || e.outcome.status === "already-there",
         )
         .map((e) => e.item.path),
     );
@@ -313,143 +221,42 @@ function MainApp() {
     setView("queue");
   }
 
+  const rail = (
+    <SideRail
+      view={view}
+      onCollected={() => setView("queue")}
+      onReview={startReview}
+    />
+  );
+
   if (view === "review") {
     return (
-      <ReviewScreen
-        items={selectedItems}
-        onBack={() => setView("queue")}
-        onDone={finishRun}
-      />
+      <>
+        {rail}
+        <ReviewScreen
+          items={reviewItems}
+          onBack={() => setView("queue")}
+          onDone={finishRun}
+        />
+      </>
     );
   }
 
-  const total = queue.length;
-  const picked = selectedItems.length;
-  const percent = total === 0 ? 0 : Math.round((picked / total) * 100);
-
   return (
-    <main className="app">
-      <div className="starfield" aria-hidden="true">
-        {STARS.map((s, i) => (
-          <span
-            key={i}
-            className="star"
-            style={{
-              left: `${s.x}%`,
-              top: `${s.y}%`,
-              fontSize: s.size,
-              color: s.color,
-              animationDelay: `${s.delay}s`,
-            }}
-          >
-            ★
-          </span>
-        ))}
-      </div>
-      <header className="hero card">
-        <div className="hero-left">
-          <p className="big">
-            {total === 0
-              ? "No files waiting"
-              : `${total} file${total === 1 ? "" : "s"} waiting`}
-          </p>
-          <p className="tidbit">Nothing moves until you confirm</p>
-        </div>
-        <div className="hero-stage" aria-hidden="true">
-          <div className={total > 0 ? "hop" : "sway"}>
-            <img
-              className="hero-char"
-              src={total > 0 ? heroImg : idleImg}
-              alt=""
-              draggable={false}
-            />
-          </div>
-        </div>
-        <div className="progress">
-          <p className="big pale">
-            {picked} of {total} selected
-          </p>
-          <div
-            className="bar"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={picked}
-          >
-            <div className="fill" style={{ width: `${percent}%` }} />
-            {picked > 0 && (
-              <span className="bar-star" style={{ left: `${percent}%` }}>
-                <span
-                  key={barKey}
-                  className={barKey > 0 ? "bs spin" : "bs"}
-                >
-                  ★
-                </span>
-              </span>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <section className="panel card">
-      {notice && <p className="warn-text">{notice}</p>}
-
-      <div className="listhead">
-        <h1>Collected files</h1>
-        <button className="chipbtn" onClick={toggleAll} disabled={total === 0}>
-          {allSelected ? "Clear all" : "Select all"}
-        </button>
-      </div>
-
-      <div className="scroll">
-        {total === 0 ? (
-          <p className="empty">Drop files on the widget to get started.</p>
-        ) : (
-          <ul className="queue">
-            {queue.map((item) => {
-              const on = selected.has(item.path);
-              return (
-                <li key={item.path} className="row">
-                  <button
-                    className={on ? "dot on" : "dot"}
-                    role="checkbox"
-                    aria-checked={on}
-                    aria-label={`Select ${item.name}`}
-                    onClick={() => toggle(item.path)}
-                  />
-                  <span
-                    className="name clickable"
-                    title={item.path}
-                    onClick={() => toggle(item.path)}
-                  >
-                    {item.name}
-                  </span>
-                  {item.kind === "folder" && <span className="tag">Folder</span>}
-                  <CategoryPicker
-                    value={item.category}
-                    onChange={(c) => changeCategory(item.path, c)}
-                  />
-                  <button className="skip" onClick={() => skipItem(item.path)}>
-                    Skip
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-      </section>
-
-      <div className="actions">
-        <button
-          className="primary"
-          disabled={picked === 0}
-          onClick={() => setView("review")}
-        >
-          Review {picked} change{picked === 1 ? "" : "s"}
-        </button>
-      </div>
-    </main>
+    <>
+      {rail}
+      <Dashboard
+        queue={queue}
+        selected={selected}
+        notice={notice}
+        onToggle={toggle}
+        onSelect={selectMany}
+        onClearSelection={() => setSelected(new Set())}
+        onChangeCategory={changeCategory}
+        onSkip={skipItems}
+        onOrganize={startReview}
+      />
+    </>
   );
 }
 
