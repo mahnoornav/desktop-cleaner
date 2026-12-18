@@ -6,6 +6,7 @@ import { makeFileItem } from "./categorize";
 import { parseQueue, serializeQueue } from "./queueStorage";
 import type { Category, FileItem, PathKind, ReportEntry } from "./types";
 import Dashboard from "./Dashboard";
+import AskPanel from "./AskPanel";
 import ReviewScreen from "./ReviewScreen";
 import "./App.css";
 
@@ -245,6 +246,7 @@ function MainApp() {
   return (
     <>
       {rail}
+      <AskPanel />
       <Dashboard
         queue={queue}
         selected={selected}
